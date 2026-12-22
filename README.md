@@ -188,13 +188,23 @@ cd src
 
 ## Repository contents
 
-* [Cartridge cases](cases/)
+* [Cartridge cases](#cartridge-cases)
 * [PCB layout files (KiCAD)](pcb/port2-sdcard-interface/)
 * [Modified BASIC ROM source files](basicmod/)
 * [Launcher and Flasher programs](src/)
 * [Custom programs](programs/)
 
 ## Building the hardware
+
+### Cartridge cases
+
+Use the OpenSCAD Rev. B enclosure for the SLOT2 SD-card cartridge.
+
+* [Download the print-ready STLs](https://ifilot.github.io/p2000t-cartridges-openscad/downloads/p2000t-sdcard-print-stl.zip)
+* [Inspect the case and PCB in 3D](https://ifilot.github.io/p2000t-cartridges-openscad/#sdcard)
+* [Browse the OpenSCAD source](https://github.com/ifilot/p2000t-cartridges-openscad/tree/master/cartridges/sdcard)
+
+The older cases and fixator plate are available in the `cases/` directory at Git tag `v1.4.0`.
 
 ### Gerber files
 
@@ -269,5 +279,5 @@ still need to copy files to it in order to load something of it.
 ![License facts](img/oshw_facts.svg)
 
 * All software is shared under the [GPL v3 license](https://www.gnu.org/licenses/gpl-3.0).
-* All hardware (e.g. KiCAD files and .stl files) are shared under the [CERN-OHL-S license](https://ohwr.org/project/cernohl/-/wikis/uploads/819d71bea3458f71fba6cf4fb0f2de6b/cern_ohl_s_v2.txt).
+* The hardware designs in this repository are shared under the [CERN-OHL-S license](https://ohwr.org/project/cernohl/-/wikis/uploads/819d71bea3458f71fba6cf4fb0f2de6b/cern_ohl_s_v2.txt).
 * All documentation is shared under the [CC-BY-SA 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/).
