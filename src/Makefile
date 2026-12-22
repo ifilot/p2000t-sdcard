@@ -70,7 +70,7 @@ launcher-slot1: main.c commands.c fat32.c flash_utils.c memory.c sst39sf.c termi
 	&& mv LAUNCHER-SLOT1.bin LAUNCHER-SLOT1.BIN \
 	&& wc -c < LAUNCHER-SLOT1.BIN
 
-ezlaunch: easy-launcher.c fat32-easy.c memory.c sdcard.c sst39sf.c sdcard.asm ram.asm rom.asm launch_cas.asm sst39sf.asm
+ezlaunch: easy-launcher.c ascii.h fat32-easy.h fat32-easy.c memory.c sdcard.c sst39sf.c sdcard.asm ram.asm rom.asm launch_cas.asm sst39sf.asm
 	zcc \
 	-DNON_VERBOSE \
 	+embedded -clib=sdcc_iy \
@@ -88,11 +88,8 @@ ezlaunch: easy-launcher.c fat32-easy.c memory.c sdcard.c sst39sf.c sdcard.asm ra
 	--opt-code-size \
 	-SO3 -bn EZLAUNCH.BIN \
 	-create-app -m \
-	&& mv EZLAUNCH.bin EZLAUNCH.BIN \
-	&& wc -c < EZLAUNCH.BIN \
-	&& truncate -s 11520 EZLAUNCH.BIN
-
-# @if grep -E 'sprintf|printf|fread|fwrite' EZLAUNCH.map ; then \
-# 	echo "ERROR: stdio symbols found in EZLAUNCH.map!"; \
-# 	exit 1; \
-# fi
+	&& wc -c < EZLAUNCH.bin
+	@# The bootstrap copies 11520 bytes, including the final two CRC bytes.
+	@test "$$(wc -c < EZLAUNCH.bin)" -le 11518 || { echo "EZLAUNCH exceeds cartridge size"; exit 1; }
+	mv EZLAUNCH.bin EZLAUNCH.BIN
+	truncate -s 11520 EZLAUNCH.BIN

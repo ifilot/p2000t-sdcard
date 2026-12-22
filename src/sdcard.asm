@@ -110,25 +110,20 @@ _cmd8:
 ; dehl contains the address to send
 ;-------------------------------------------------------------------------------
 sd_send_command_and_address:
-    out (SERIAL),a              ; a contains the command byte
-    out (CLKSTART),a            ; send out
-
-    ld a,d
-    out (SERIAL),a              ; byte 0
-    out (CLKSTART),a            ; send out
-
-    ld a,e
-    out (SERIAL),a              ; byte 1
-    out (CLKSTART),a            ; send out
-
-    ld a,h
-    out (SERIAL),a              ; byte 2
-    out (CLKSTART),a            ; send out
-
-    ld a,l
-    out (SERIAL),a              ; byte 3
-    out (CLKSTART),a            ; send out
-
+    ; Immediate OUT puts A on A15..8. CMD17 ($51) and some sector
+    ; addresses can select video RAM. Use B=0 for variable bytes.
+    ld bc,SERIAL
+    out (c),a
+    xor a
+    out (CLKSTART),a
+    out (c),d
+    out (CLKSTART),a
+    out (c),e
+    out (CLKSTART),a
+    out (c),h
+    out (CLKSTART),a
+    out (c),l
+    out (CLKSTART),a
     ld a,0x00|0x01
     out (SERIAL),a
     out (CLKSTART),a            ; send out
@@ -154,6 +149,7 @@ cmd17next:
     ld a,b
     or c
     jp z,cmd17timeout
+    xor a                       ; never put the timeout value on A15..8
     out (CLKSTART),a            ; send out
     in a,(SERIAL)
     cp 0xFE                     ; wait for 0xFE to be received
@@ -283,7 +279,7 @@ recvbyte:
 ; void read_block(void);
 ;
 ; Input: DE - external RAM address
-; Garbles: a,b,c
+; Garbles: af,bc,de,hl
 ; Output: None
 ;-------------------------------------------------------------------------------
 read_block:
@@ -291,21 +287,23 @@ read_block:
     out (LED_IO),a              ; turn write led on
     ld a,$FF
     out (SERIAL),a              ; flush shift register with ones
-    ld c,2                      ; number of outer loops
-blockouter:
-    ld b,0                      ; 256 iterations for inner loop
+    ld hl,512
+    ld b,0                      ; keep A15..8 clear for indirect I/O
 blocknext:
-    ld a,d
-    out (ADDR_HIGH),a           ; set high byte
-    ld a,e
-    out (ADDR_LOW),a            ; set low byte
-    out (CLKSTART),a            ; pulse clock, does not care about value of a
-    in a, (SERIAL)              ; read value
-    out (RAM_IO),a              ; write to RAM
-    inc de                      ; increment RAM pointer
-    djnz blocknext
-    dec c
-    jp nz, blockouter
+    ld c,ADDR_HIGH
+    out (c),d
+    ld c,ADDR_LOW
+    out (c),e
+    xor a
+    out (CLKSTART),a
+    in a,(SERIAL)
+    ld c,RAM_IO
+    out (c),a
+    inc de
+    dec hl
+    ld a,h
+    or l
+    jr nz,blocknext
     out (CLKSTART),a            ; two more pulses for the checksum
     out (CLKSTART),a            ; which are ignored
     ld a,0x00

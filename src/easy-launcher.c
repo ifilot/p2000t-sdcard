@@ -18,13 +18,13 @@
  *                                                                        *
  **************************************************************************/
 
-#include <stdio.h>
 #include <string.h>
 #include <stdint.h>
 #include <z80.h>
 
 #include "constants.h"
 #include "config.h"
+#include "ascii.h"
 #include "ports.h"
 #include "memory.h"
 #include "ram.h"
@@ -33,42 +33,64 @@
 #include "launch_cas.h"
 #include "sst39sf.h"
 
-// set printf io
-#pragma printf "%d %c %s %lu"
+#define ROW(y) (vidmem + 0x50 * (y))
+#define ENTRY(id) ROW(2 + (id))
+#define NAME_COLUMN 5
+#define BLUE_BAR "\004\035"
+#define BLACK_BG 0x1C
+#define KEY_LEFT 0
+#define KEY_UP 2
+#define KEY_HELP 9
+#define KEY_CONFIRM 14
+#define KEY_DOWN 21
+#define KEY_RIGHT 23
+#define KEY_INFO 70
+#define KEY_ENTER 52
+#define KEY_SPACE 17
+#define KEY_CODE 32
+#define KEY_BACK 44
+#define KEY_SLASH 61
 
-// helper function prototypes
+static uint8_t highlight_id = 1;
+static uint8_t page_num = 1;
+static uint8_t entry_count;
+static const char* icons[PAGE_SIZE];
+
+// Store parent views in the cartridge's cache bank, outside the page index.
+static struct {
+    uint32_t cluster;
+    uint8_t page, selection;
+    char title[21];
+} folder;
+static uint16_t history = HISTORY;
+
 void show_status(const char* str);
 void highlight_refresh(void);
 void update_screen(uint8_t count_pages);
 void clearscreen(void);
-void update_pagination(void);
+void draw_navigation(void);
 void store_file_rom(uint16_t rom_addr);
-uint8_t flash_rom(uint16_t cluster);
-void start_selected_cas(uint8_t only_load);
-// key handling functions
+void start_selected_cas(uint32_t cluster, uint8_t key);
 void handle_key_H(void);
 void handle_key_down(void);
 void handle_key_up(void);
 void handle_key_right(void);
 void handle_key_left(void);
-void handle_key_select(uint8_t key0);
+void handle_key_select(uint8_t key);
+void go_back(void);
+void jump_to(uint8_t key);
 
-uint16_t highlight_id = 1; // file id of the currently highlighted/selected file
-uint8_t page_num = 1;      // current page number
-
-// chars containing the help bar
-static const uint8_t help_bar[] = {
-    0x13, 0x00, 0x00, 0x60, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x6C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x00, 0x00,
-    0x13, 0x00, 0x28, 0x3D, 0x2C, 0x00, 0x00, 0x00, 0x00, 0x28, 0x6B, 0x29, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x45, 0x4E, 0x54, 0x45, 0x52, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x35, 0x30, 0x00, 0x00, 0x00, 0x00, 0x2C, 0x6E, 0x24, 0x00,
-    0x13, 0x00, 0x00, 0x22, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2D, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2E, 0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x27, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x21, 0x00, 0x00,
-    0x06, 0x50, 0x61, 0x67, 0x69, 0x6E, 0x61, 0x00, 0x53, 0x63, 0x72, 0x6F, 0x6C, 0x6C, 0x00, 0x00, 0x53, 0x74, 0x61, 0x72, 0x74, 0x00, 0x41, 0x70, 0x70, 0x00, 0x00, 0x53, 0x63, 0x72, 0x6F, 0x6C, 0x6C, 0x00, 0x50, 0x61, 0x67, 0x69, 0x6E, 0x61,
-    0x06, 0x54, 0x65, 0x72, 0x75, 0x67, 0x00, 0x00, 0x4F, 0x6D, 0x68, 0x6F, 0x6F, 0x67, 0x00, 0x00, 0x4F, 0x70, 0x65, 0x6E, 0x00, 0x00, 0x4D, 0x61, 0x70, 0x00, 0x00, 0x4F, 0x6D, 0x6C, 0x61, 0x61, 0x67, 0x00, 0x00, 0x00, 0x48, 0x65, 0x65, 0x6E
-};
+static uint8_t wait_key(void) {
+    while (keymem[0x0C] == 0) {}
+    uint8_t key = keymem[0];
+    keymem[0x0C] = 0;
+    return key;
+}
 
 void init(void) {
 
     clearscreen();
-    
+
     // deactivate SD-card
     sdcs_set();
 
@@ -96,101 +118,157 @@ void main(void) {
     // check if there is a file called "AUTOBOOT.CAS".
     // if so, immediately launch this CAS file
     uint32_t fcl = find_file_by_name(1, "AUTOBOOT", "CAS");
-    if(fcl != _root_dir_first_cluster) {
-        build_linked_list(fcl);
-        start_selected_cas(0);
+    if (fcl != _root_dir_first_cluster) {
+        start_selected_cas(fcl, KEY_ENTER);
+    } else {
+        update_screen(0); // AUTOBOOT search already indexed the root
     }
 
-    // display the first page of the root directory
-    // note: counting pages was already done in find_file_by_name, so no need to do it again
-    update_screen(0); 
-    
-    // put in infinite loop and wait for program selection
-    for(;;) {
-        // wait for key-press
-        if(keymem[0x0C] > 0) {
-            uint8_t key0 = keymem[0];
-            keymem[0x0C] = 0;
-            if (key0 == 9) { // H key
-                handle_key_H();
-            }
-            // key down
-            if(key0 == 21)  {
-                handle_key_down();
-            }
-            // key up
-            if(key0 == 2)  {
-                handle_key_up();
-            }
-            // key right
-            if(key0 == 23)  {
-                handle_key_right();
-            }
-            // key left
-            if(key0 == 0)  {
-                handle_key_left();
-            }
-            // space or enter key
-            if(key0 == 17 || key0 == 52 || key0 == 32)  { // space or enter or CODE
-                handle_key_select(key0);
-            }
+    for (;;) {
+        uint8_t key = wait_key();
+        memset(ROW(22), 0, 40);
+        switch (key) {
+        case KEY_HELP: handle_key_H(); break;
+        case KEY_DOWN: handle_key_down(); break;
+        case KEY_UP: handle_key_up(); break;
+        case KEY_RIGHT: handle_key_right(); break;
+        case KEY_LEFT: handle_key_left(); break;
+        case KEY_BACK: go_back(); break;
+        case KEY_INFO:
+        case KEY_SPACE:
+        case KEY_ENTER:
+        case KEY_CODE:
+            handle_key_select(key);
+            break;
+        case KEY_SLASH:
+            show_status("\003Beginletter (A-Z)");
+            key = wait_key();
+            draw_navigation();
+            jump_to(key);
+            break;
+        default: jump_to(key); break;
         }
     }
 }
 
-// *****************************************************************************
-// HELPER ROUTINES
-// *****************************************************************************
+// Write right-aligned decimals without linking the printf library.
+static char* number(char* end, uint32_t value) {
+    do {
+        *--end = '0' + value % 10;
+        value /= 10;
+    } while (value);
+    return end;
+}
 
-/**
- * @brief Refresh the highlight on the screen
- * 
- * This function updates the screen to highlight the currently selected file
- * and remove the highlight from all other files.
- */
+static uint16_t selected_index(void) {
+    return (page_num - 1) * PAGE_SIZE + highlight_id - 1;
+}
+
+void jump_to(uint8_t key) {
+    if (key >= sizeof(__ascii)) return;
+    char letter = __ascii[key];
+    if (letter < 'a' || letter > 'z') return;
+    uint16_t index = selected_index();
+    for (uint16_t left = _entry_total; left; left--) {
+        if (++index >= _entry_total) index = 0;
+        if (ram_read_uint8_t(INITIALS + index) == letter) {
+            uint8_t page = index / PAGE_SIZE + 1;
+            highlight_id = index % PAGE_SIZE + 1;
+            if (page == page_num) {
+                highlight_refresh();
+            } else {
+                page_num = page;
+                update_screen(0);
+            }
+            return;
+        }
+    }
+    strcpy(ROW(22) + 2, "\003Geen overeenkomst");
+}
+
 void highlight_refresh(void) {
-    uint8_t is_folder = 0;
-    for (uint8_t i = 1; i <= PAGE_SIZE; i++) {
-        is_folder = vidmem[0x50*(i+DISPLAY_OFFSET) + 36] == ')';
-        memcpy(vidmem + 0x50*(i+DISPLAY_OFFSET) + 2, (i == highlight_id) ? "\x07\x3E" : (is_folder ? " \x06" : " \x03"), 2);
+    for (uint8_t i = 1; i <= entry_count; i++) {
+        memcpy(ENTRY(i), i == highlight_id ? BLUE_BAR "\003]" : icons[i - 1], 4);
     }
 }
 
-/**
- * @brief Update the screen with the current folder contents
- */
+void display_entry(const char* name, uint8_t is_folder, uint32_t size) {
+    entry_count++;
+    char* row = ENTRY(entry_count);
+    row[NAME_COLUMN - 1] = is_folder ? COL_CYAN : COL_WHITE;
+    memset(row + NAME_COLUMN, ' ', MAX_LFN_LENGTH);
+    memcpy(row + NAME_COLUMN, name, strlen(name));
+
+    const char* icon = "    ";
+    if (is_folder) {
+        icon = "\023 \057\054"; // folder tab
+        strcpy(row + 35, "map");
+    } else {
+        if (!memcmp(_ext, "CAS", 3)) icon = "\026\047\057\053"; // tape reels
+        if (!memcmp(_ext, "PRG", 3)) icon = "\002 ]]"; // run arrows
+        if (!memcmp(_ext, "BIN", 3)) icon = "\005 01"; // binary
+        row[31] = COL_CYAN;
+        if (size < 1000000UL) {
+            number(row + 38, size);
+        } else {
+            row[37] = 'M';
+            number(row + 37, size / 1000000UL);
+        }
+    }
+    icons[entry_count - 1] = icon;
+    row[39] = BLACK_BG;
+}
+
 void update_screen(uint8_t count_pages) {
-    // refresh the screen
     clearscreen();
+    entry_count = 0;
     display_folder(page_num, count_pages);
-    update_pagination();
+    draw_navigation();
+    if (!entry_count) {
+        strcpy(ROW(11), "\006            Deze map is leeg");
+    } else if (highlight_id > entry_count) {
+        highlight_id = entry_count;
+    }
     highlight_refresh();
 }
 
-/**
- * @brief Clear the screen and write the header
- * 
- * This function clears the video memory and writes the header, footer and empty body
- */
 void clearscreen(void) {
-    // clear screen
-    memset(vidmem, 0x00, 0x780);
-    strcpy(vidmem, "\006 P2000T SD-CARD\002v"__VERSION__);
-    for (uint8_t i = 2; i < 22; i++) {
-        strcpy(vidmem + 0x50*i, "\004\x1D");
-    }
-    strcpy(vidmem + 0x50*23 + 20, "\002 Toets H voor Hulp");
+    memset(vidmem, 0, 0x780);
+    // Yellow SD card, drawn as two rows of teletext mosaics.
+    strcpy(ROW(0), BLUE_BAR "\023xkk\007P2000T\006SD-KAART");
+    strcpy(ROW(1), BLUE_BAR "\023\177\177\177");
+    strcpy(ROW(0) + 37 - sizeof(__VERSION__), "\007v" __VERSION__);
+    ROW(0)[39] = ROW(1)[39] = BLACK_BG;
 }
 
-/**
- * @brief Update the pagination at the top-left of the screen
- * 
- * This function updates the pagination text at the top-left of the screen
- */
-void update_pagination(void) {
-    char pagina_str[32];
-    sprintf(pagina_str, "\003Pagina %d/%d", page_num, _num_of_pages);
-    strcpy(vidmem + 39 - strlen(pagina_str), pagina_str);
+void draw_navigation(void) {
+    ROW(1)[6] = COL_YELLOW;
+    if (history == HISTORY) strcpy(ROW(1) + 7, "Hoofdmap");
+    else memcpy(ROW(1) + 7, folder.title, sizeof(folder.title));
+
+    char* pages = number(ROW(1) + 38, _num_of_pages);
+    *--pages = '/';
+    pages = number(pages, page_num);
+    *--pages = COL_WHITE;
+
+    // In the P2000T font, [ and ] are the left and right arrows.
+    strcpy(ROW(23), BLUE_BAR "\003[]\007Pag. \003ENTER\007Kies \003I\007Info \003H\007Hulp");
+    ROW(23)[39] = BLACK_BG;
+}
+
+static void open_folder(uint32_t cluster) {
+    _current_folder_cluster = cluster;
+    build_linked_list(cluster);
+    update_screen(1);
+}
+
+void go_back(void) {
+    if (history == HISTORY) return;
+    history -= sizeof(folder);
+    copy_from_ram(history, (uint8_t*)&folder, sizeof(folder));
+    page_num = folder.page;
+    highlight_id = folder.selection;
+    open_folder(folder.cluster);
 }
 
 /**
@@ -201,8 +279,8 @@ void update_pagination(void) {
  * @param str The string to display
  */
 void show_status(const char* str) {
-    memset(vidmem + 0x50 * 23, 0x00, 0x50);
-    strcpy(vidmem + 0x50 * 23, str);
+    memset(ROW(23), 0x00, 40);
+    strcpy(ROW(23) + 1, str);
 }
 
 /**
@@ -213,7 +291,7 @@ void show_status(const char* str) {
  * 
  * @return 1 on success, 0 on failure
  */
-uint8_t flash_rom(uint16_t cluster) {
+uint8_t flash_rom(uint32_t cluster) {
     build_linked_list(cluster);
     set_rom_bank(ROM_BANK_DEFAULT);
     set_ram_bank(RAM_BANK_CACHE);
@@ -238,7 +316,6 @@ uint8_t flash_rom(uint16_t cluster) {
  * 
  * @param rom_addr first position in ROM to store the file
  * 
- * @return number of sectors stored
  */
 void store_file_rom(uint16_t rom_addr) {
     // count number of sectors
@@ -246,7 +323,7 @@ void store_file_rom(uint16_t rom_addr) {
 
     uint8_t ctr = 0;    // counter for clusters
     uint8_t scctr = 0;  // counter for sectors
-    while(_linkedlist[ctr] != 0xFFFFFFFF && ctr < 16) {
+    while(ctr < F_LL_SIZE && _linkedlist[ctr] != 0xFFFFFFFF) {
         const uint32_t caddr = calculate_sector_address(_linkedlist[ctr], 0);
         for(uint8_t i=0; i<_sectors_per_cluster; i++) {
             // directly transfer data to ROM chip
@@ -269,17 +346,24 @@ void store_file_rom(uint16_t rom_addr) {
  */
 void handle_key_H(void) {
     clearscreen();
-    memset(vidmem + 0x50 * 7, 0x00, 11 * 0x50);
-    for (uint8_t i = 0; i < 5; i++) {
-        memcpy(vidmem + 0x50 * (8 + i), help_bar + i * 40, 40);
-    }
-    strcpy(vidmem + 0x50*14, "\003Tips:");
-    strcpy(vidmem + 0x50*15, "\003*\007Spatiebalk werkt ook i.p.v. Enter");
-    strcpy(vidmem + 0x50*16, "\003*\007CODE toets: LOAD en terug naar Basic");
+    strcpy(ROW(1) + 6, "\003Bediening");
+    // Teletext arrows and ENTER key, one 40-column line at a time.
+    strcpy(ROW(5), "\023  `      `      <     l      0      0");
+    strcpy(ROW(6), "\023 (=,    (k)      ENTER      050    ,n$");
+    strcpy(ROW(7), "\023  \"      *      -     .     \"'      !");
+    strcpy(ROW(8), "\006Pagina  Regel   Openen   Regel  Pagina");
+    strcpy(ROW(9), "\006terug   omhoog of start omlaag  verder");
 
-    while(keymem[0x0C] == 0) {} // wait until a key is pressed
-    keymem[0x0C] = 0;
-
+    strcpy(ROW(11), "\003      A-Z\007Volgende met die letter");
+    strcpy(ROW(12), "\003        /\007Kies letter (ook H en I)");
+    strcpy(ROW(14), "\003BACKSPACE\007Terug naar vorige map");
+    strcpy(ROW(15), "\003        I\007Cassette-informatie");
+    strcpy(ROW(17), "\003    ENTER\007Open map of start programma");
+    strcpy(ROW(18), "\003   SPATIE\007Hetzelfde als ENTER");
+    strcpy(ROW(19), "\003     CODE\007Laad CAS en ga naar BASIC");
+    strcpy(ROW(23), BLUE_BAR "\007 Druk op een toets om terug te gaan");
+    ROW(23)[39] = BLACK_BG;
+    wait_key();
     update_screen(0);
 }
 
@@ -289,45 +373,27 @@ void handle_key_H(void) {
  * This function moves the highlight down to the next file or page.
  */
 void handle_key_down(void) {
-    if (vidmem[0x50*(highlight_id+DISPLAY_OFFSET+1) + 4] != 0x00) {
+    if (highlight_id < entry_count) {
         highlight_id++;
-    }
-    else {
-        page_num++;
-        if (page_num > _num_of_pages) {
-            page_num = 1; // wrap around
-        }
-        highlight_id = 1; // highlight first item in newly loaded folder
-        if (_num_of_pages > 1) update_screen(0);
+    } else if (_num_of_pages > 1) {
+        handle_key_right();
+        return;
+    } else {
+        highlight_id = 1;
     }
     highlight_refresh();
 }
 
-/**
- * @brief Handle the key up press
- * 
- * This function moves the highlight up to the previous file or page.
- */
 void handle_key_up(void) {
     if (highlight_id > 1) {
         highlight_id--;
-    }
-    else {
-        page_num--;
-        if (page_num == 0) {
-            page_num = _num_of_pages; // wrap around
-        }
-        if (_num_of_pages > 1) {
-            clearscreen();
-            display_folder(page_num, 0);
-            update_pagination();
-        }
-        for (int8_t i = PAGE_SIZE; i >= 0; i--) {
-            if (vidmem[0x50*(i+DISPLAY_OFFSET) + 4] != 0x00) {
-                highlight_id = i;
-                break;
-            }
-        }
+    } else if (_num_of_pages > 1) {
+        page_num = page_num == 1 ? _num_of_pages : page_num - 1;
+        highlight_id = PAGE_SIZE; // clamped to the last entry by update_screen
+        update_screen(0);
+        return;
+    } else if (entry_count) {
+        highlight_id = entry_count;
     }
     highlight_refresh();
 }
@@ -364,86 +430,200 @@ void handle_key_left(void) {
     update_screen(0);
 }
 
-void color_selected_file_red(void) {
-    // color the file red
-    vidmem[0x50*(highlight_id + DISPLAY_OFFSET) + 2] = 0x01; // color file red
+void selection_error(const char* message) {
+    ENTRY(highlight_id)[0] = COL_RED;
+    strcpy(ROW(22) + 2, message);
 }
 
-void start_selected_cas(uint8_t only_load) {
-    // set RAM bank to CASSETTE
-    set_ram_bank(RAM_BANK_CASSETTE);
-    show_status("\003Programma laden...");
-    store_cas_ram(_linkedlist[0], 0x0000);
-    set_ram_bank(RAM_BANK_CACHE);
-    // either return to Basic or RUN
-    launch_cas(only_load ? 0x1FC6 : 0x28d4);
+static uint8_t tape_sectors;
+static uint8_t progress_cells;
+
+static void tape_text(char* dest, uint16_t addr, uint8_t length) {
+    copy_from_ram(addr, dest, length);
+    // Tape headers may be padded with NUL or contain control codes.
+    for (uint8_t i = 0; i < length; i++) {
+        if (dest[i] < ' ' || dest[i] > '~') dest[i] = ' ';
+    }
 }
 
-/**
- * @brief Handle the key select press (space or enter)
- * 
- * This function handles the selection of a file or folder.
- * If a folder is selected, it navigates into that folder.
- * If a file is selected, it loads and runs the file if supported.
- * 
- * @param key0 The key pressed (space or enter)
- */
-void handle_key_select(uint8_t key0) {
-    uint32_t cluster = find_file(page_num, highlight_id + PAGE_SIZE * (page_num-1));
-    if(cluster != _root_dir_first_cluster) {
-        if(_current_attrib & 0x10) {
-            if(cluster == 0) { // if zero, this is the root directory
-                _current_folder_cluster = _root_dir_first_cluster;
-            } else {
-                _current_folder_cluster = cluster;
-            }
-            page_num = 1;
-            highlight_id = 1; // highlight first item in newly loaded folder
-            build_linked_list(_current_folder_cluster);
-            update_screen(1);
-        }
-        else {
-            if ((memcmp(_base_name, "LAUNCHER", 8) == 0 || memcmp(_base_name, "EZLAUNCH", 8) == 0) && memcmp(_ext, "BIN", 3 ) == 0) {
-                show_status("\003Firmware vernieuwen...");
-                if (flash_rom(cluster))
-                    call_addr(0x1010); //cold reset after firmware flashing
-                goto restore_state;
-            }
+// The same cassette face is used for preview, LOAD, RUN and AUTOBOOT.
+static void cassette_screen(void) {
+    char name[MAX_LFN_LENGTH + 1] = "AUTOBOOT.CAS";
+    if (entry_count) {
+        memcpy(name, ENTRY(highlight_id) + NAME_COLUMN, MAX_LFN_LENGTH);
+        name[MAX_LFN_LENGTH] = 0;
+    }
+    clearscreen();
+    uint8_t len = strlen(name);
+    while (len && name[len - 1] == ' ') len--;
+    memcpy(ROW(4) + (40 - len) / 2, name, len);
 
-            if (memcmp(_ext, "CAS", 3) != 0 && memcmp(_ext, "PRG", 3) != 0) {
-                // unsupported file type
-                color_selected_file_red();
-                return;
-            }
+    // Contiguous cyan teletext mosaics, 48 by 24 pixels.
+    strcpy(ROW(6) + 7, "\026~{\177\177\177\177\177\177\177\177\177\177\177\177\177\177\177\177\177\177\177\177w}");
+    strcpy(ROW(8) + 7, "\026\177\177////////////////////\177\177");
+    strcpy(ROW(9) + 7, "\026\177\177  >#+4 4    h h'#m  \177\177");
+    strcpy(ROW(10) + 7, "\026\177\177  u\042`5 7####k j0!z  \177\177");
+    strcpy(ROW(11) + 7, "\026\177\177pprssppppppppppssqpp\177\177");
+    strcpy(ROW(12) + 7, "\026\177\177\177\177\1777############k\177\177\177\177\177");
+    strcpy(ROW(13) + 7, "\026o{\177\177?  5  5  j  j  o\177\177w?");
+    // The label in the first tape block has two eight-character fields.
+    strcpy(ROW(7) + 7, BLUE_BAR "\007");
+    tape_text(ROW(7) + 12, 0x36, 8);
+    tape_text(ROW(7) + 20, 0x47, 8);
+    ROW(7)[32] = BLACK_BG;
 
-            if (memcmp(_ext, "PRG", 3) == 0 && memory[0x605C] < 2) {
-                // no extension RAM found to load PRG into
-                color_selected_file_red();
-                return;
-            }
+    strcpy(ROW(16) + 6, "\006Type\007       \006Blokken\007");
+    tape_text(ROW(16) + 15, 0x3E, 3);
+    number(ROW(16) + 33, ram_read_uint8_t(0x4F));
+    strcpy(ROW(18) + 6, "\006Adres\007      \006Bytes\007");
+    number(ROW(18) + 18, ram_read_uint16_t(0x30));
+    number(ROW(18) + 33, ram_read_uint16_t(0x32));
+}
 
-            build_linked_list(cluster); // update _linkedlist for store_cas_ram, store_prg_intram or flash_rom
+void cas_progress(uint8_t sectors) {
+    // Update every two sectors and always draw the final step.
+    if ((sectors & 1) && sectors != tape_sectors) return;
+    uint8_t filled = (uint16_t)sectors * 24 / tape_sectors;
+    // Rotate a spoke on each reel every two sectors.
+    // Top cell, then two lower cells, for the left and right spindles.
+    static const uint8_t spokes[4][6] = {
+        {0x6B, 0x22, 0x60,  0x37, 0x30, 0x21},
+        {0x23, 0x22, 0x63,  0x23, 0x30, 0x23},
+        {0x23, 0x6A, 0x60,  0x23, 0x30, 0x35},
+        {0x23, 0x23, 0x60,  0x23, 0x33, 0x21}
+    };
+    const uint8_t* frame = spokes[(sectors >> 1) & 3];
+    // The P2000T's keyboard interrupt follows display timing. Wait with the
+    // SD transaction closed, then write just the new bar cells and spokes.
+    __asm
+        halt
+    __endasm;
+    while (progress_cells < filled) ROW(21)[8 + progress_cells++] = 0x7F;
+    ROW(9)[13] = frame[0];
+    memcpy(ROW(10) + 13, frame + 1, 2);
+    ROW(9)[26] = frame[3];
+    memcpy(ROW(10) + 25, frame + 4, 2);
+}
 
-            if (memcmp(_ext, "CAS", 3) == 0) {
-                start_selected_cas(key0 == 32);  // if CODE was pressed, load and return to Basic, otherwise load and run
-            }
+void start_selected_cas(uint32_t cluster, uint8_t key) {
+    const char* error = "CAS niet leesbaar";
+    if (_filesize_current_file < 256 || !cluster ||
+        read_sector(calculate_sector_address(cluster, 0)) != 0xFE) goto failed;
 
-            // load PRG file into internal RAM
-            store_prg_intram(_linkedlist[0], PROGRAM_LOCATION);
-
-            // verify that the signature is correct
-            if(memory[PROGRAM_LOCATION] != 0x50) {
-                color_selected_file_red();
-                goto restore_state;
-            }
-
-            copy_to_ram(vidmem, VIDMEM_CACHE, 0x1000); // save the current video memory state
-            call_addr(PROGRAM_LOCATION + 0x10); // launch the PRG program
-            copy_from_ram(VIDMEM_CACHE, vidmem, 0x1000); //r estore the video memory state
-            keymem[0x0C] = 0; // clear the key buffer
-            
-restore_state:
-            build_linked_list(_current_folder_cluster); // rebuild the linked list for the current folder
+    cassette_screen();
+    if (key == KEY_INFO) {
+        strcpy(ROW(1) + 6, "\003Cassette-informatie");
+        strcpy(ROW(23), BLUE_BAR "\003ENTER\007Start \003CODE\007Laad \003SPATIE\007Terug");
+        ROW(23)[39] = BLACK_BG;
+        key = wait_key();
+        if (key != KEY_ENTER && key != KEY_CODE) {
+            update_screen(0);
+            return;
         }
     }
+
+    // Load the first program on multi-program tapes. Each 1024-byte
+    // block has a 256-byte header. 0x8000 holds launch metadata.
+    uint16_t address = ram_read_uint16_t(0x30);
+    uint16_t length = ram_read_uint16_t(0x32);
+    if (!length || length > 0x8000 || address < LOWMEM) goto failed;
+    uint16_t bytes = length + ((length + 1023) / 1024) * 256;
+    if (bytes > _filesize_current_file) goto failed;
+
+    // Leave space for the loader's stack at the top of installed RAM.
+    uint16_t limit = memory[0x605C] == 1 ? 0x9FC0 :
+                     memory[0x605C] == 2 ? 0xDFC0 : 0xFFC0;
+    if ((uint32_t)address + length > limit) {
+        error = "Onvoldoende RAM";
+        goto failed;
+    }
+
+    memset(ROW(1) + 6, 0, 33);
+    strcpy(ROW(1) + 6, "\003Cassette laden");
+    show_status(key == KEY_CODE ? "\003          Laden naar BASIC" : "\003          Laden en starten");
+    tape_sectors = (bytes + 511) / 512;
+    progress_cells = 0;
+    ROW(21)[7] = 0x13;
+    memset(ROW(21) + 8, 0x2C, 24);
+
+    set_ram_bank(RAM_BANK_CASSETTE);
+    uint8_t ok = store_cas_ram(cluster, tape_sectors);
+    set_ram_bank(RAM_BANK_CACHE);
+    if (ok) launch_cas(key == KEY_CODE ? 0x1FC6 : 0x28D4);
+
+failed:
+    // Rebuild the folder list. A failed AUTOBOOT still needs the root index.
+    build_linked_list(_current_folder_cluster);
+    update_screen(!entry_count);
+    strcpy(ROW(22) + 2, error);
+}
+
+void handle_key_select(uint8_t key) {
+    if (!entry_count) return;
+    uint32_t cluster = find_file(page_num, selected_index() + 1);
+    if (cluster == _root_dir_first_cluster) return;
+    if (key == KEY_INFO && ((_current_attrib & 0x10) || memcmp(_ext, "CAS", 3))) {
+        strcpy(ROW(22) + 2, "\003Selecteer een CAS-bestand");
+        return;
+    }
+    if (_current_attrib & 0x10) {
+        if (_base_name[0] == '.' && _base_name[1] == '.') {
+            go_back();
+            return;
+        }
+        if (history > 0xFFFF - sizeof(folder)) {
+            selection_error("Te veel submappen");
+            return;
+        }
+        folder.cluster = _current_folder_cluster;
+        folder.page = page_num;
+        folder.selection = highlight_id;
+        copy_to_ram((uint8_t*)&folder, history, sizeof(folder));
+        history += sizeof(folder);
+        memcpy(folder.title, ENTRY(highlight_id) + NAME_COLUMN, sizeof(folder.title));
+        page_num = highlight_id = 1;
+        open_folder(cluster);
+        return;
+    }
+
+    if ((!memcmp(_base_name, "LAUNCHER", 8) || !memcmp(_base_name, "EZLAUNCH", 8)) &&
+        !memcmp(_ext, "BIN", 3)) {
+        show_status("\003Firmware vervangen?\007J = ja, rest nee");
+        keymem[0x0C] = 0;
+        if (wait_key() != KEY_CONFIRM) { // J for ja
+            draw_navigation();
+            return;
+        }
+        show_status("\003Firmware vernieuwen...");
+        if (flash_rom(cluster)) call_addr(0x1010);
+        goto restore_state;
+    }
+
+    if (!memcmp(_ext, "CAS", 3)) {
+        start_selected_cas(cluster, key);
+        return;
+    }
+    if (memcmp(_ext, "PRG", 3)) {
+        selection_error("Bestandstype niet ondersteund");
+        return;
+    }
+    if (memory[0x605C] < 2) {
+        selection_error("Minimaal 32 KB RAM nodig");
+        return;
+    }
+
+    // Match LAUNCHER's PRG window at $A000-$DCFF and skip the 16-byte header.
+    if (_filesize_current_file <= 0x10 || _filesize_current_file > 0x3D00 ||
+        !store_prg_intram(cluster, PROGRAM_LOCATION) || memory[PROGRAM_LOCATION] != 0x50) {
+        selection_error("Ongeldig PRG-bestand");
+        goto restore_state;
+    }
+
+    copy_to_ram(vidmem, VIDMEM_CACHE, 0x1000); // save the current video memory state
+    call_addr(PROGRAM_LOCATION + 0x10); // launch the PRG program
+    copy_from_ram(VIDMEM_CACHE, vidmem, 0x1000); // restore the video memory state
+    keymem[0x0C] = 0; // clear the key buffer
+
+restore_state:
+    build_linked_list(_current_folder_cluster); // rebuild the linked list for the current folder
 }

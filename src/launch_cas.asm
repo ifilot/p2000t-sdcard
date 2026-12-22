@@ -93,11 +93,14 @@ launch_cas_code:
 ; hl - address
 ; -------------------------------------------------------------------------------
 read_ram_byte:
-    ld a,h
-    out (ADDR_HIGH),a   ; store upper bytes in register
-    ld a,l
-    out (ADDR_LOW),a    ; store lower bytes in register
-    in a,(RAM_IO)       ; load byte
+    push bc             ; preserve count and keep A15..8 clear during I/O
+    ld bc,ADDR_HIGH
+    out (c),h
+    dec c
+    out (c),l
+    xor a
+    in a,(RAM_IO)
+    pop bc
     ret
 
 ; -------------------------------------------------------------------------------

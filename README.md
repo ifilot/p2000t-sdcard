@@ -62,6 +62,7 @@ download file does.
 * [BASICBOOTSTRAP.BIN](https://github.com/ifilot/p2000t-sdcard/releases/latest/download/BASICBOOTSTRAP.BIN)
 * [FLASHER.BIN](https://github.com/ifilot/p2000t-sdcard/releases/latest/download/FLASHER.BIN)
 * [LAUNCHER.BIN](https://github.com/ifilot/p2000t-sdcard/releases/latest/download/LAUNCHER.BIN)
+* [EZLAUNCH.BIN](https://github.com/ifilot/p2000t-sdcard/releases/latest/download/EZLAUNCH.BIN)
 
 > [!TIP]
 > * Precompiled SD-card images, including flashing instructions, can be found [here](https://github.com/ifilot/p2000t-sdcard-image)
@@ -107,6 +108,42 @@ SLOT2 cartridge enclosure and populated PCB.
 
 Screenshots of navigation and execution of .CAS files.
 ![Image of cartridge and PCB](img/p2000t-sdcard-interface.jpg)
+
+### EZLAUNCH file browser
+
+| Folders | Files | Help |
+| --- | --- | --- |
+| ![Root folder with Spelletjes selected](img/ezlaunch-folders.png) | ![First page of Spelletjes](img/ezlaunch-files.png) | ![Dutch keyboard guide](img/ezlaunch-help.png) |
+
+These emulator screenshots show the arrow-key browser in `EZLAUNCH.BIN`.
+Yellow folders, cyan tapes, green arrows and magenta binary digits identify
+directories, CAS files, PRG programs and BIN files.
+
+| Key | Action |
+| --- | --- |
+| Up / Down | Move the selection, continuing across pages |
+| Left / Right | Change pages |
+| A–Z | Jump to the next matching initial, wrapping around the folder |
+| `/` then a letter | Jump by any initial, including H and I |
+| Enter / Space | Open a folder or start a program |
+| Backspace | Return to the parent folder and restore its page and selection, just like **Terug** |
+| H | Show the keyboard guide |
+| I | Inspect the selected cassette |
+| CODE | Load the cassette program and return to BASIC |
+
+Selecting `LAUNCHER.BIN` or `EZLAUNCH.BIN` opens a firmware update prompt.
+Only **J** (ja) confirms the update. Any other key cancels.
+
+| Cassette information | Loading |
+| --- | --- |
+| ![Cassette label, type, block count, address and program size](img/ezlaunch-info.png) | ![Cassette with a partially filled transfer bar](img/ezlaunch-loading.png) |
+
+On the information screen, press **Enter** to run, **CODE** to load into
+BASIC or **Space** to go back. The [animated loading screen](img/ezlaunch-loading.gif)
+advances the reels and progress bar as the cartridge reads sectors from the
+SD card. The preview plays at a fixed speed. For a tape with multiple
+programs, EZLAUNCH displays and loads the first one. If the program needs
+more RAM than is installed, the browser shows **Onvoldoende RAM**.
 
 ## Commands
 

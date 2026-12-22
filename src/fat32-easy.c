@@ -26,13 +26,14 @@ uint16_t _reserved_sectors = 0;
 uint8_t _number_of_fats = 0;
 uint32_t _sectors_per_fat = 0;
 uint32_t _root_dir_first_cluster = 0;
-uint32_t _linkedlist[16];
+uint32_t _linkedlist[F_LL_SIZE];
 uint32_t _fat_begin_lba = 0;
 uint32_t _SECTOR_begin_lba = 0;
 uint32_t _lba_addr_root_dir = 0;
 uint32_t _filesize_current_file = 0;
 uint32_t _current_folder_cluster = 0;
 uint8_t _num_of_pages = 1;
+uint16_t _entry_total;
 
 uint8_t _filename[MAX_LFN_LENGTH+1];
 char _ext[4] = {0};
@@ -90,19 +91,20 @@ void read_partition(uint32_t lba0) {
  */
 uint32_t scan_folder_int(uint8_t page_number, uint8_t count_pages, uint16_t file_id, const char* basename_find, const char* ext_find) {
     if (count_pages) {
-        _num_of_pages = 1; // reset page count
+        _num_of_pages = 1;
+        _entry_total = 0;
     }
 
     // loop over the clusters and read directory contents
     uint8_t ctr = 0;                // counter over clusters
     uint16_t fctr = 0;              // counter over directory entries (files and folders)
     uint8_t firstPos = 0;
-    uint8_t lfn_found = 0; 
+    uint8_t lfn_found = 0;
+    uint8_t initial = 0;
     uint8_t display_next_file = 0; // whether to display next file
     uint16_t prev_ctr_start_fctr = 0;
-    uint32_t prev_ctr = 0;
+    uint8_t prev_ctr = 0;
     uint16_t display_fctr = 0;
-    uint32_t caddr = 0;             // current sector address
 
     if (!count_pages) {
         //look up cached jumptable for fast page access
@@ -110,7 +112,7 @@ uint32_t scan_folder_int(uint8_t page_number, uint8_t count_pages, uint16_t file
         fctr = ram_read_uint16_t(SDCACHE3 + 2 * (page_number-1));
     }
 
-    while(_linkedlist[ctr] != 0xFFFFFFFF && ctr < F_LL_SIZE) {
+    while(ctr < F_LL_SIZE && _linkedlist[ctr] != 0xFFFFFFFF) {
         
         uint32_t caddr = calculate_sector_address(_linkedlist[ctr], 0);
 
@@ -132,16 +134,21 @@ uint32_t scan_folder_int(uint8_t page_number, uint8_t count_pages, uint16_t file
 
                 display_next_file = file_id == 0 && basename_find == NULL && (display_fctr < PAGE_SIZE) && (page_number == fctr / PAGE_SIZE + 1); // current page number based on file count
 
+                // Record the actual long-name initial even on pages we aren't drawing.
+                if (count_pages && _current_attrib == 0x0F && (firstPos & 0x1F) == 1) {
+                    initial = ram_read_uint8_t(loc + 1);
+                }
+
                 // check for LFN entry
                 if (display_next_file) {
                     if ((_current_attrib & 0x0F) == 0x0F) {
                         if (!lfn_found) {
-                            lfn_found = 1;  // indicate LNF found
+                            lfn_found = 1;
                             memset(_filename, 0, MAX_LFN_LENGTH+1);
                         }
                         uint8_t seq = firstPos & 0x1F;  // LFN sequence number
                         uint8_t k = 0;
-                        if (seq <= 3) {
+                        if (seq >= 1 && seq <= MAX_LFN_LENGTH / 13) {
                             // extract characters from LFN entry
                             for (k = 0; k < 5; k++) _filename[(seq - 1) * 13 + k] = ram_read_uint8_t(loc + 1 + k * 2);
                             for (k = 0; k < 6; k++) _filename[(seq - 1) * 13 + 5 + k] = ram_read_uint8_t(loc + 14 + k * 2);
@@ -157,6 +164,13 @@ uint32_t scan_folder_int(uint8_t page_number, uint8_t count_pages, uint16_t file
                     uint8_t secondPos = ram_read_uint8_t(loc+1);
                     if(firstPos != '.' || secondPos == '.') { // skip dotfiles but keep ".." parent folder
 
+                        if (count_pages) {
+                            if (fctr == PAGE_SIZE * 255) return _root_dir_first_cluster;
+                            if (!initial) initial = firstPos;
+                            if (initial >= 'A' && initial <= 'Z') initial += 'a' - 'A';
+                            ram_write_uint8_t(INITIALS + fctr, initial);
+                            _entry_total = fctr + 1;
+                        }
                         fctr++;
 
                         if (file_id != 0 || basename_find != NULL) {
@@ -181,18 +195,18 @@ uint32_t scan_folder_int(uint8_t page_number, uint8_t count_pages, uint16_t file
                                 // remove superfluous spaces before extension
                                 uint8_t k = 0;
                                 for (k = 7; k >= 1 && _filename[k] == ' '; k--);
-                                if (k < 7) memcpy(&_filename[k+1], &_filename[8], 5); // 5 = "." + ext + '\0'
+                                if (k < 7) memmove(&_filename[k+1], &_filename[8], 5); // "." + ext + NUL
                             }
 
-                            if(_current_attrib & 0x10) {
-                                // directory entry
-                                if (secondPos == '.') strcpy(_filename, "(terug)");
-                                sprintf(vidmem + 0x50*(display_fctr+DISPLAY_OFFSET) + 3, "%c%-26.26s  (map)", COL_CYAN, _filename);
-                            } else {
-                                // file entry          
-                                _filesize_current_file = ram_read_uint32_t(loc + 0x1C);
-                                sprintf(vidmem + 0x50*(display_fctr+DISPLAY_OFFSET) + 3, "%c%-26.26s %6lu", COL_YELLOW, _filename, _filesize_current_file);
+                            uint8_t is_folder = _current_attrib & 0x10;
+                            if (is_folder && firstPos == '.' && secondPos == '.') {
+                                strcpy(_filename, "Terug");
                             }
+                            if (!is_folder) {
+                                copy_from_ram(loc + 8, _ext, 3);
+                                _filesize_current_file = ram_read_uint32_t(loc + 0x1C);
+                            }
+                            display_entry(_filename, is_folder, _filesize_current_file);
                         }
 
                         if (!count_pages && display_fctr == PAGE_SIZE)
@@ -212,7 +226,8 @@ uint32_t scan_folder_int(uint8_t page_number, uint8_t count_pages, uint16_t file
                         }
                     }
                 }
-                lfn_found = 0; // reset LFN tracking 
+                if (_current_attrib != 0x0F) initial = 0;
+                lfn_found = 0;
             }
         }
         ctr++;  // next cluster
@@ -300,37 +315,30 @@ uint32_t grab_cluster_address_from_fileblock(uint16_t loc) {
  * @brief Store a file in the external ram
  * 
  * @param faddr    cluster address of the file
- * @param ram_addr first position in ram to store the file
- * @param verbose  whether to show progress
+ * @param sectors sectors required by the first program on the tape
+ * @return 1 on success, 0 on read failure or an incomplete cluster chain
  */
-void store_cas_ram(uint32_t faddr, uint16_t ram_addr) {
+uint8_t store_cas_ram(uint32_t faddr, uint8_t sectors) {
     build_linked_list(faddr);
-
-    // count number of clusters
+    uint16_t ram_addr = 0;
     uint8_t ctr = 0;
-    uint32_t caddr = 0;
-    uint16_t nbytes_read = 0;    // count number of bytes read
-    uint8_t sector_ctr = 0; // counter sector
-    uint8_t first_sector = 1; // whether this is the first sector
-
-    ctr = 0;
-    while(_linkedlist[ctr] != 0xFFFFFFFF && ctr < 16) {
+    uint8_t sector_ctr = 0;
+    while(ctr < F_LL_SIZE && _linkedlist[ctr] != 0xFFFFFFFF) {
 
         // calculate address of sector
-        caddr = calculate_sector_address(_linkedlist[ctr], 0);
+        uint32_t caddr = calculate_sector_address(_linkedlist[ctr], 0);
 
         // loop over all sectors given a cluster and copy the data to RAM
         for(uint8_t i=0; i<_sectors_per_cluster; i++) {
 
-            read_sector_to(caddr + i, ram_addr); // read sector data (512 bytes) to external ram address
+            if (read_sector_to(caddr + i, ram_addr) != 0xFE) return 0;
             switch(sector_ctr % 5) {
             case 0:
                 // preamble is first 0x100 bytes of sector
-                if (first_sector) {
+                if (sector_ctr == 0) {
                     // first sector, copy the preamble's transfer address and length
                     ram_write_uint16_t(0x8000, ram_read_uint16_t(SDCACHE0 + 0x0030));
                     ram_write_uint16_t(0x8002, ram_read_uint16_t(SDCACHE0 + 0x0032));
-                    first_sector = 0;
                 }
                 ram_transfer(ram_addr + 0x100, ram_addr, 0x100);
                 ram_addr += 256;
@@ -343,14 +351,12 @@ void store_cas_ram(uint32_t faddr, uint16_t ram_addr) {
                 break;
             }
 
-            nbytes_read += 512;
-            if(nbytes_read >= _filesize_current_file) {
-                return;
-            }
-            sector_ctr++;
+            cas_progress(++sector_ctr);
+            if (sector_ctr == sectors) return 1;
         }
         ctr++;
     }
+    return 0;
 }
 
 /**
@@ -359,40 +365,21 @@ void store_cas_ram(uint32_t faddr, uint16_t ram_addr) {
  * @param faddr    cluster address of the file
  * @param ram_addr first position in ram to store the file
  */
-void store_prg_intram(uint32_t faddr, uint16_t ram_addr) {
+uint8_t store_prg_intram(uint32_t faddr, uint16_t ram_addr) {
     build_linked_list(faddr);
-
-    // count number of clusters
-    uint8_t ctr = 0;
-    uint8_t cursec = 0;
-    uint32_t caddr = 0;
-    uint16_t nbytes = 0;    // count number of bytes
-
-    ctr = 0;
-    while(_linkedlist[ctr] != 0xFFFFFFFF && ctr < 16 && nbytes < _filesize_current_file) {
-
-        // calculate address of sector
-        caddr = calculate_sector_address(_linkedlist[ctr], 0);
-
-        // loop over all sectors given a cluster and copy the data to RAM
-        for(uint8_t i=0; i<_sectors_per_cluster; i++) {
-
-            // copy sector over to internal memory
+    uint16_t remaining = _filesize_current_file;
+    for (uint8_t ctr = 0; ctr < F_LL_SIZE && _linkedlist[ctr] != 0xFFFFFFFF; ctr++) {
+        uint32_t sector = calculate_sector_address(_linkedlist[ctr], 0);
+        for (uint8_t i = 0; i < _sectors_per_cluster; i++) {
             open_command();
-            cmd17(caddr);
-            fast_sd_to_intram_full(ram_addr);
+            uint8_t token = cmd17(sector + i);
+            if (token == 0xFE) fast_sd_to_intram_full(ram_addr);
             close_command();
-
-            // increment ram pointer
-            ram_addr += 0x200;
-
-            nbytes += 512;
-            if(nbytes >= _filesize_current_file) {
-                break;
-            }
-            caddr++;
-            cursec++;
+            if (token != 0xFE) return 0;
+            if (remaining <= 512) return 1;
+            remaining -= 512;
+            ram_addr += 512;
         }
-        ctr++;
     }
+    return 0;
 }

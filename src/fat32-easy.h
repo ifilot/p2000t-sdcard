@@ -25,7 +25,10 @@
 #define F_LL_SIZE               16
 #define MAX_LFN_LENGTH          26 // 2 * 13 (LFN entries come in 13 byte chunks)
 #define PAGE_SIZE               18 // max number of files displayed on a page
-#define DISPLAY_OFFSET           2 // line-offset in the video memory for displaying files
+
+// Cache bank, above the 4 KiB video snapshot at 0x1000.
+#define INITIALS 0x2000  // one byte per item, up to 255 pages of 18 entries
+#define HISTORY  0x4000  // folder stack
 
 #include "sdcard.h"
 #include "util.h"
@@ -50,7 +53,12 @@ extern uint8_t _filename[]; // filename buffer
 extern char _base_name[9]; // DOS 8.3 base name (8 chars, uppercased)
 extern char _ext[4]; // DOS 8.3 extension (3 chars, uppercased)
 extern uint8_t _current_attrib;
+extern uint16_t _entry_total;
 extern uint8_t _num_of_pages; // number of pages in the current folder
+
+// Called by the scanner for each visible directory entry.
+void display_entry(const char* name, uint8_t is_folder, uint32_t size);
+void cas_progress(uint8_t sectors);
 
 /**
  * @brief Read the Master Boot Record
@@ -120,9 +128,9 @@ uint32_t grab_cluster_address_from_fileblock(uint16_t loc);
  * @brief Store a CAS file in the external ram
  * 
  * @param faddr    cluster address of the file
- * @param ram_addr first position in ram to store the file
+ * @param sectors number of sectors for the first program
  */
-void store_cas_ram(uint32_t faddr, uint16_t ram_addr);
+uint8_t store_cas_ram(uint32_t faddr, uint8_t sectors);
 
 /**
  * @brief Store a PRG file in internal ram
@@ -130,6 +138,6 @@ void store_cas_ram(uint32_t faddr, uint16_t ram_addr);
  * @param faddr    cluster address of the file
  * @param ram_addr first position in ram to store the file
  */
-void store_prg_intram(uint32_t faddr, uint16_t ram_addr);
+uint8_t store_prg_intram(uint32_t faddr, uint16_t ram_addr);
 
 #endif // _FAT32_H

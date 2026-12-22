@@ -47,10 +47,14 @@ PUBLIC _ram_transfer
 ; garbles: a
 ;-------------------------------------------------------------------------------
 _set_ram_address:
-    ld a,h
-    out (ADDR_HIGH),a           ; set upper byte address
-    ld a,l
-    out (ADDR_LOW),a            ; set lower byte address
+    ; Keep cartridge addresses off A15..8 to avoid video select ($50-$57).
+    ; OUT (C),r places B on the high address lines.
+    push bc
+    ld bc,ADDR_HIGH
+    out (c),h
+    dec c
+    out (c),l
+    pop bc
     ret
 
 ;-------------------------------------------------------------------------------
@@ -130,9 +134,10 @@ _ram_write_uint8_t:
     pop hl                      ; ramptr
     call _set_ram_address
     dec sp                      ; decrement sp for 1-byte argument
-    pop af                      ; byte to write (stored in b)
+    pop af                      ; byte to write in A
     push de                     ; push return address back onto stack
-    out (RAM_IO), a
+    ld bc,RAM_IO
+    out (c),a
     ret
 
 ;-------------------------------------------------------------------------------
@@ -144,12 +149,13 @@ _ram_write_uint16_t:
     pop bc                      ; value to store
     push de                     ; push return address back onto stack
     call _set_ram_address
-    ld a,c                      ; grab lower byte
-    out (RAM_IO),a              ; store lower byte first (little endian)
+    ld d,b
+    ld e,c
+    ld bc,RAM_IO
+    out (c),e
     inc hl                      ; increment ram pointer
     call _set_ram_address
-    ld a,b                      ; grab upper byte
-    out (RAM_IO), a             ; store upper byte next
+    out (c),d
     ret
 
 ;-------------------------------------------------------------------------------
@@ -238,20 +244,21 @@ _ram_transfer:
     pop bc                      ; number of bytes
     push iy                     ; put return address back on stack
 transferbyte:
-    ld a,h                      ; set source address
-    out (ADDR_HIGH),a
-    ld a,l
-    out (ADDR_LOW),a
-    in a,(RAM_IO)               ; retrieve byte
-    ld iyl,a                    ; store temporarily in iyl
-    
-    ld a,d                      ; set destination address
-    out (ADDR_HIGH),a
-    ld a,e
-    out (ADDR_LOW),a
-    ld a,iyl                    ; retrieve byte
-    out (RAM_IO),a              ; put at destination
-    
+    push bc                     ; save byte count while BC selects the ports
+    ld b,0
+    ld c,ADDR_HIGH
+    out (c),h
+    ld c,ADDR_LOW
+    out (c),l
+    xor a
+    in a,(RAM_IO)
+    ld c,ADDR_HIGH
+    out (c),d
+    ld c,ADDR_LOW
+    out (c),e
+    ld c,RAM_IO
+    out (c),a
+    pop bc
     inc de
     inc hl
     dec bc
@@ -273,9 +280,7 @@ transferbyte:
 ; return: a - result
 ;-------------------------------------------------------------------------------
 ram_ptr_hl_ret_a:
-    ld a,h
-    out (ADDR_HIGH),a           ; set upper byte address
-    ld a,l
-    out (ADDR_LOW),a            ; set lower byte address
+    call _set_ram_address
+    xor a
     in a,(RAM_IO)
     ret
