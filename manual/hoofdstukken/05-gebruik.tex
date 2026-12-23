@@ -1,0 +1,171 @@
+\section{Gebruik in de \pc}
+\label{sec:gebruik}
+
+\subsection{De cartridge voor \sleuf{1}}
+\label{sec:slot1}
+Voor \sleuf{1} zijn er twee ROM's bij deze cartridge. U kiest ze met de
+DIP-schakelaar van een MULTIROM-cartridge:
+\begin{itemize}
+  \item \textbf{SD-CARD Launcher} (\bestand{BASICBOOTSTRAP.BIN}): BASIC-NL\,1.1
+        die bij het opstarten EZLAUNCH uit de SD-kaart Cartridge laadt en
+        start. Deze gebruikt u altijd.
+  \item \textbf{SD-CARD Flasher} (\bestand{FLASHER.BIN}): zet de firmware
+        opnieuw op de cartridge. Die heeft u alleen nodig als de firmware
+        beschadigd is (\cref{sec:flasher}).
+\end{itemize}
+
+\subsubsection{MULTIROM-cartridge}
+Op de MULTIROM-cartridge met 32 programma's staan beide ROM's al. Zet de
+DIP-schakelaar zoals op de kaart bij de cartridge: schakelaar~1 links, schuifje
+omhoog is~1. Op de oudere MULTIROM met vier programma's en twee schakelaars
+staan ze in de eerste twee banken.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.2}
+\newcommand\stand[2]{\raisebox{-1.6mm}{\dip[0.62]{#1}}\enspace\scriptsize bank #2}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& \textbf{32 programma's} & \textbf{4 programma's} \\
+\midrule
+\textbf{Launcher} & \stand{00100}{4} & \stand{00}{0} \\
+\textbf{Flasher}  & \stand{00101}{5} & \stand{01}{1} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Programmable MULTIROM Cartridge}
+Op deze cartridge zet u de ROM's zelf, met P2000T Cartridge Studio (zie de
+handleiding van die cartridge):
+\begin{stappen}
+  \item Maak verbinding en klik op \textbf{Choose a curated ROM}
+        $\rightarrow$ \textbf{Philips P2000T} $\rightarrow$ \textbf{BASICNL
+        Bootstrap for SD-CARD cartridge}. Studio haalt de nieuwste versie van
+        internet.
+  \item Kies een bank en klik op \textbf{Write loaded 16 KiB ROM to bank}.
+        Schrijf de stand van de DIP-schakelaar op die Studio toont.
+  \item Doe hetzelfde met \textbf{Flasher for SD-CARD cartridge}, in een
+        andere bank.
+\end{stappen}
+
+\begin{letop}
+De aangepaste BASIC van de \emph{datacartridge} is een andere. De twee zijn
+niet uitwisselbaar.
+\end{letop}
+
+\subsection{Opstarten}
+\begin{stappen}
+  \item Zet de computer uit.
+  \item Steek de micro-SD-kaart in de cartridge (\cref{sec:insteken}).
+  \item Zet de DIP-schakelaar van de cartridge voor \sleuf{1} op de
+        \textbf{Launcher} en steek hem in \sleuf{1}, de voorste sleuf.
+  \item Steek de SD-kaart Cartridge met de randconnector naar beneden en de
+        \textbf{lampjes naar voren} (naar u toe) in \sleuf{2}, de achterste
+        sleuf. Duw hem recht en zonder kracht helemaal aan.
+  \item Zet de computer aan. Na een paar seconden toont EZLAUNCH de
+        hoofdmap van de kaart.
+\end{stappen}
+
+\begin{center}
+\begin{tekening}{38mm}{renders/picto-p2000t}
+  \node[font=\sffamily\bfseries\scriptsize, anchor=east] (s1) at (-0.02,0.30) {SLOT 1};
+  \node[font=\sffamily\bfseries\scriptsize, anchor=east] (s2) at (-0.02,0.62) {SLOT 2};
+  \draw[aanwijslijn] (s1.east) -- (slot1); \ankerpunt{slot1}
+  \draw[aanwijslijn] (s2.east) -- (slot2); \ankerpunt{slot2}
+\end{tekening}
+\end{center}
+
+Meldt EZLAUNCH dat er geen FAT32-kaart is gevonden, kijk dan in
+\cref{sec:problemen}.
+
+\subsection{Bladeren}
+\label{sec:bladeren}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.80\columnwidth]{img/scherm-bestanden}
+\caption{EZLAUNCH in de map \emph{Spelletjes}, pagina 1 van 9. Bovenaan staan
+de naam van de map en het paginanummer, onderaan de belangrijkste toetsen.}
+\label{fig:bestanden}
+\end{figure}
+
+EZLAUNCH toont de inhoud van een map als lijst, achttien regels per pagina. Voor
+elke naam staat een tekentje: een \textbf{map}, een \textbf{cassette}
+(\bestand{.CAS}), \textbf{pijltjes} (\bestand{.PRG}) of \textbf{01}
+(\bestand{.BIN}). Rechts staat de grootte in bytes, of \scherm{map}. De
+gekozen regel is gemarkeerd met een balk en een pijltje.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright}p{26mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Toets} & \textbf{Wat het doet} \\
+\midrule
+\toets{$\uparrow$}\,\toets{$\downarrow$} & vorige of volgende regel, ook over
+  de grens van een pagina \\
+\toets{$\leftarrow$}\,\toets{$\rightarrow$} & vorige of volgende pagina \\
+\toets{A}\,…\,\toets{Z} & volgende naam met die beginletter; na de laatste
+  begint het weer bovenaan \\
+\toets{/} en een letter & spring naar een beginletter, ook H en I \\
+\toets{ENTER} of \toets{SPATIE} & open de map of start het programma \\
+\toets{$\leftarrow$\hspace{-0.15em}\textbar} (BACKSPACE) & terug naar de vorige
+  map, op dezelfde pagina en regel \\
+\toets{I} & informatie over de gekozen cassette \\
+\toets{CODE} & laad de cassette en ga naar BASIC \\
+\toets{H} & toon de hulppagina met deze toetsen \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+In een submap is de eerste regel \scherm{Terug}: die werkt hetzelfde als
+BACKSPACE.
+
+\subsection{Een cassetteprogramma starten}
+\label{sec:cas}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\columnwidth]{img/scherm-info}\hfill
+\includegraphics[width=0.48\columnwidth]{img/scherm-laden}
+\caption{Links de cassette-informatie (toets \protect\toets{I}), rechts het laden: de
+spoelen draaien en de balk loopt vol.}
+\label{fig:cassette}
+\end{figure}
+
+\begin{stappen}
+  \item Kies met de pijltjestoetsen of een beginletter het
+        \bestand{.CAS}-bestand.
+  \item Druk op \toets{ENTER}. EZLAUNCH laadt het programma en start het.
+\end{stappen}
+
+Wilt u eerst weten wat er op de cassette staat, druk dan op \toets{I}. U ziet
+de naam op de cassette, het soort programma, het aantal blokken, het
+beginadres en de grootte in bytes. Druk dan op \toets{ENTER} om te starten,
+\toets{CODE} om te laden of \toets{SPATIE} om terug te gaan.
+
+Met \toets{CODE} laadt EZLAUNCH het programma in het geheugen en gaat naar
+BASIC zonder het te starten. Zo kunt u het programma bekijken met
+\scherm{LIST}, aanpassen of op een cassette bewaren met \scherm{CSAVE}.
+
+\begin{itemize}
+  \item Staan er meer programma's op één cassette, dan laadt EZLAUNCH het
+        eerste.
+  \item Na het programma komt u niet terug in EZLAUNCH. Druk op RESET of zet
+        de computer uit en weer aan om een ander programma te kiezen.
+  \item Past het programma niet in het geheugen van uw \pc, dan meldt
+        EZLAUNCH \scherm{Onvoldoende RAM}. Veel spellen hebben een
+        geheugenuitbreiding nodig.
+\end{itemize}
+
+\subsection{\bestand{PRG}-programma's}
+\label{sec:prg}
+Een \bestand{.PRG}-bestand is een programma dat speciaal voor deze cartridge
+is gemaakt. U start het net als een cassette, met \toets{ENTER}. Het heeft
+minstens 32\,KiB geheugen nodig; anders meldt EZLAUNCH
+\scherm{Minimaal 32 KB RAM nodig}. Als het programma klaar is, komt u terug in
+EZLAUNCH, in dezelfde map.
+
+Een nuttig programma is \bestand{CASDUMP.PRG}: het kopieert de programma's van
+een cassette naar de kaart. Maak daarvoor eerst op de pc een map
+\bestand{DUMPS} in de hoofdmap van de kaart. CASDUMP en andere
+\bestand{.PRG}-programma's vindt u op
+\webadres{github.com/ifilot/p2000t-sdcard-cartridge-programs}.

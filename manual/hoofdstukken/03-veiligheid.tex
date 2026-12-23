@@ -1,0 +1,36 @@
+\section{Voordat u begint}
+\label{sec:veiligheid}
+
+De SD-kaart Cartridge krijgt zijn stroom van de computer via \sleuf{2}. Hij
+werkt alleen samen met de aangepaste BASIC in \sleuf{1}: beide cartridges
+moeten in de computer zitten.
+
+\begin{center}
+\begin{minipage}[c]{24mm}
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \pictoaanuit
+  \node[font=\kopletter\small, anchor=west] at (3.6,0) {UIT};
+  \draw[pijl] (13,0) -- (21,0);
+\end{tikzpicture}
+\end{minipage}%
+\begin{minipage}[c]{34mm}
+\begin{tekening}{34mm}{renders/picto-insteken}
+  \draw[line width=1.4pt, {Triangle[length=2.6mm, width=2.4mm]}-{Triangle[length=2.6mm, width=2.4mm]},
+        shorten <=1.2mm, shorten >=0.4mm] (cart) -- (slot);
+\end{tekening}
+\end{minipage}\hspace{6mm}%
+\begin{minipage}[c]{6mm}\goed\end{minipage}
+\end{center}
+
+\begin{letop}
+Zet de computer uit voordat u een cartridge insteekt of uitneemt. Verwissel
+ook de micro-SD-kaart alleen als de computer uit staat.
+\end{letop}
+
+\begin{itemize}
+  \item Zet de computer niet uit en neem de kaart niet uit terwijl de firmware
+        wordt bijgewerkt (\cref{sec:firmware}).
+  \item EZLAUNCH zelf schrijft nooit naar de micro-SD-kaart. Alleen
+        programma's die daarvoor bedoeld zijn, zoals \bestand{CASDUMP.PRG}
+        (\cref{sec:prg}), zetten iets op de kaart.
+\end{itemize}

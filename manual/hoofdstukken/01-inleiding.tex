@@ -1,0 +1,61 @@
+\section{Inleiding}
+\label{sec:inleiding}
+
+De \textbf{SD-kaart Cartridge} is een cartridge voor \sleuf{2} van de Philips
+\pc{}. Hij vervangt de cassetterecorder door een \emph{micro-SD-kaart}. Op de
+kaart staan programma's als gewone bestanden: cassetteprogramma's
+(\bestand{.CAS}) en speciale programma's voor deze cartridge
+(\bestand{.PRG}). Zelfs een kleine kaart heeft ruimte voor het hele
+cassettearchief van de \pc.
+
+De cartridge werkt samen met een cartridge in \sleuf{1} met een
+\textbf{aangepaste BASIC}. Als u de computer aanzet, haalt die BASIC het
+startprogramma uit het geheugen van de SD-kaart Cartridge: \textbf{EZLAUNCH}.
+Daarmee bladert u met de pijltjestoetsen door de mappen op de kaart en start u
+een programma met één toets.
+
+\subsection{Wat heeft u nodig?}
+\begin{itemize}
+  \item een Philips \pc{};
+  \item een MULTIROM-cartridge voor \sleuf{1} met de aangepaste BASIC
+        (\bestand{BASICBOOTSTRAP.BIN}, \cref{sec:slot1}). Een gewone
+        BASIC-cartridge werkt niet;
+  \item een micro-SD-kaart van hoogstens 32\,GB, geformatteerd als FAT32
+        (\cref{sec:kaart});
+  \item een pc met een kaartlezer om bestanden op de kaart te zetten;
+  \item voor \bestand{.PRG}-programma's: een \pc{} met minstens 32\,KiB
+        geheugen, dus met een geheugenuitbreiding.
+\end{itemize}
+
+\subsection{Zo werkt het}
+\begin{center}
+\begin{minipage}[c]{26mm}
+\begin{tekening}{26mm}{renders/picto-pc}
+  \node[aanwijsnummer] at (0.11,0.93) {1};
+\end{tekening}
+\end{minipage}\hfill
+\begin{minipage}[c]{20mm}
+\begin{tekening}{20mm}{renders/picto-kaart}
+  \draw[pijl, line width=1pt, shorten <=1.6mm, shorten >=0.6mm] (card) -- (sd);
+  \node[aanwijsnummer] at (0.14,0.93) {2};
+\end{tekening}
+\end{minipage}\hfill
+\begin{minipage}[c]{29mm}
+\begin{tekening}{29mm}{renders/picto-p2000t}
+  \node[aanwijsnummer] at (0.10,0.93) {3};
+\end{tekening}
+\end{minipage}
+\end{center}
+\begin{legenda}
+  \item[1] Zet op uw pc programma's op de micro-SD-kaart, in mappen naar
+           keuze.
+  \item[2] Steek de kaart in de sleuf aan de zijkant van de cartridge.
+  \item[3] Plaats de cartridges in \sleuf{1} en \sleuf{2} van de uitgeschakelde
+           \pc{} en zet de computer aan. EZLAUNCH toont de inhoud van de kaart.
+\end{legenda}
+
+\subsection{Leeswijzer}
+\Cref{sec:overzicht} laat zien wat er aan de buitenkant en op de printplaat
+zit. Lees vóór het eerste gebruik \cref{sec:veiligheid}. Daarna volgen het
+voorbereiden van de kaart (\cref{sec:kaart}), het gebruik in de computer
+(\cref{sec:gebruik}) en het bijwerken van de firmware (\cref{sec:firmware}).

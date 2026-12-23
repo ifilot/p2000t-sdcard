@@ -1,0 +1,30 @@
+% Handleiding SD-kaart Cartridge (SLOT 2, I/O-poort 0x40) voor de
+% Philips P2000T, met de bladerfirmware EZLAUNCH.
+%
+% Bouwen (LuaLaTeX):  latexmk        -> build/handleiding.pdf
+% Tekeningen:          python3 render/render.py   (zie README.md)
+% Schermafbeeldingen:  python3 render/schermen.py
+\documentclass[a4paper, 10pt, twoside, twocolumn]{article}
+\usepackage{stijl/handleiding}
+
+\newcommand\versie{1.0}
+\newcommand\firmware{1.4.0}
+
+\hypersetup{pdftitle={SD-kaart Cartridge -- Handleiding},
+            pdfauthor={Ivo Filot}, pdflang={nl}}
+
+\begin{document}
+
+\input{hoofdstukken/00-omslag}
+
+\input{hoofdstukken/01-inleiding}
+\input{hoofdstukken/02-overzicht}
+\input{hoofdstukken/03-veiligheid}
+\input{hoofdstukken/04-kaart}
+\input{hoofdstukken/05-gebruik}
+\input{hoofdstukken/06-firmware}
+\input{hoofdstukken/07-problemen}
+\input{hoofdstukken/08-technisch}
+\input{hoofdstukken/09-colofon}
+
+\end{document}

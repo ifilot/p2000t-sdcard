@@ -1,0 +1,57 @@
+\section{Problemen oplossen}
+\label{sec:problemen}
+
+\newcommand\probleem[1]{\needspace{4\baselineskip}\subsubsection*{#1}}
+
+\subsubsection*{De computer start in gewone BASIC}
+De DIP-schakelaar van de cartridge in \sleuf{1} staat niet op de
+\textbf{Launcher} (\cref{sec:slot1}), of de SD-kaart Cartridge zit niet goed in
+\sleuf{2}. Zet de computer uit, controleer beide en zet de computer weer
+aan. Helpt dat niet, zet de firmware dan opnieuw op de cartridge
+(\cref{sec:flasher}).
+
+\probleem{\scherm{Geen FAT32 SD-card gevonden}}
+Zet de computer uit. Controleer of de kaart vergrendeld is (geklikt) en of
+de contactjes naar de voorkant wijzen. Is de kaart niet als FAT32
+geformatteerd, formatteer hem dan (\cref{sec:kaart,sec:diskpart}).
+
+\probleem{\scherm{Onvoldoende RAM}}
+Het programma past niet in het geheugen van uw \pc. Het heeft een
+geheugenuitbreiding nodig.
+
+\probleem{\scherm{Minimaal 32 KB RAM nodig}}
+Een \bestand{.PRG}-programma heeft minstens 32\,KiB geheugen nodig.
+
+\probleem{\scherm{CAS niet leesbaar} of \scherm{Ongeldig PRG-bestand}}
+Het bestand is beschadigd of geen echt \bestand{.CAS}- of
+\bestand{.PRG}-bestand. Kopieer het opnieuw naar de kaart.
+
+\probleem{\scherm{Bestandstype niet ondersteund}}
+EZLAUNCH start alleen \bestand{.CAS}- en \bestand{.PRG}-bestanden en
+installeert \bestand{EZLAUNCH.BIN} en \bestand{LAUNCHER.BIN}.
+
+\probleem{\scherm{Onbekend SST39SF apparaatnummer}}
+Bij het bijwerken herkent de firmware het flashgeheugen niet. Zet de
+computer uit en probeer het opnieuw. Blijft de melding, meld het dan (zie het
+\hyperref[sec:colofon]{colofon}).
+
+\probleem{De kaart klikt niet vast}
+Duw de kaart met de contactjes naar de voorkant helemaal in, tot hij klikt. Gebruik de
+uitsparing in de zijwand voor uw duim.
+
+\subsection{Kaart formatteren met diskpart}
+\label{sec:diskpart}
+Werkt de kaart na gewoon formatteren nog niet, maak hem dan helemaal opnieuw
+aan in Windows. Let goed op het nummer van de schijf: \scherm{clean} wist de
+hele schijf die u kiest.
+{\raggedright
+\begin{stappen}
+  \item Druk op \toets{Windows}\,+\,\toets{R}, typ \scherm{cmd} en druk op
+        \toets{Enter}. Typ \scherm{diskpart}.
+  \item Typ \scherm{list disk} en zoek de kaart op zijn grootte. Typ
+        \scherm{select disk} en het nummer, bijvoorbeeld \scherm{select disk 2}.
+  \item Typ achter elkaar: \scherm{clean}, \scherm{convert mbr} en
+        \scherm{create partition primary}.
+  \item Typ \scherm{format fs=fat32 quick label="P2000T"} en daarna
+        \scherm{exit}.
+\end{stappen}\par}

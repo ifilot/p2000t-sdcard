@@ -1,0 +1,69 @@
+\section{De kaart voorbereiden}
+\label{sec:kaart}
+
+\subsection{Formatteren}
+De cartridge leest alleen kaarten met het bestandssysteem \textbf{FAT32} op een
+\emph{MBR}-partitie. De meeste micro-SD-kaarten tot en met 32\,GB worden zo
+geleverd. Formatteer de kaart anders in Windows: klik in de Verkenner met de
+rechtermuisknop op de kaart, kies \textbf{Formatteren}, kies bij
+\emph{Bestandssysteem} \textbf{FAT32} en laat de grootte van de
+toewijzingseenheid op \emph{Standaard} staan.
+
+\begin{tip}
+Kaarten groter dan 32\,GB zijn meestal als exFAT geformatteerd en Windows biedt
+daarvoor geen FAT32 aan. Gebruik daarom bij voorkeur een kaart van 32\,GB of
+kleiner. Lukt formatteren niet, zie dan \cref{sec:diskpart}.
+\end{tip}
+
+\subsection{Bestanden op de kaart zetten}
+Kopieer de programma's met uw pc naar de kaart. U mag ze in mappen en
+submappen ordenen. EZLAUNCH toont:
+\begin{itemize}
+  \item mappen;
+  \item cassetteprogramma's: \bestand{.CAS};
+  \item programma's voor deze cartridge: \bestand{.PRG} (\cref{sec:prg});
+  \item firmwarebestanden: \bestand{.BIN} (\cref{sec:firmware}).
+\end{itemize}
+Andere bestanden ziet u ook, maar die kunt u niet starten. Lange
+bestandsnamen zijn toegestaan; EZLAUNCH toont de eerste 26 tekens.
+
+\begin{tip}
+Een grote verzameling cassetteprogramma's staat in de map \emph{cassettes} op
+\webadres{github.com/p2000t/software}. Een kant-en-klare kaart met
+programma's in mappen vindt u op
+\webadres{github.com/ifilot/p2000t-sdcard-image}.
+\end{tip}
+
+\subsubsection{Automatisch starten}
+Staat er in de hoofdmap van de kaart een bestand \bestand{AUTOBOOT.CAS}, dan
+start EZLAUNCH dat programma meteen na het aanzetten, zonder eerst de lijst te
+tonen. Hernoem het bestand of haal het weg om weer de lijst te zien.
+
+\subsection{De kaart insteken}
+\label{sec:insteken}
+
+\begin{figure}[h]
+\centering
+\begin{tekening}{0.46\columnwidth}{renders/picto-kaart}
+  \draw[pijl, shorten <=3mm, shorten >=1mm] (card) -- (sd);
+\end{tekening}
+\caption{De kaart gaat met de contactjes naar de voorkant (de kant met de
+lampjes) in de sleuf.}
+\label{fig:kaart}
+\end{figure}
+
+\begin{stappen}
+  \item Zet de computer uit.
+  \item Houd de kaart met de \textbf{contactjes naar de voorkant} van de
+        cartridge, de kant met de lampjes en het opschrift. Het bedrukte etiket
+        van de kaart wijst dan naar de achterkant, waar de pijl staat.
+  \item Schuif de kaart, contactjes eerst, in de sleuf en duw hem met uw duim
+        aan tot hij \textbf{klikt}. De kaart zit dan gelijk met de zijwand.
+  \item Om de kaart uit te nemen: duw hem nog een keer in tot hij klikt. Hij
+        springt een paar millimeter naar buiten en u kunt hem uittrekken.
+\end{stappen}
+
+\begin{letop}
+Duw de kaart nooit met kracht naar binnen. Gaat hij niet ver genoeg in, kijk
+dan of de contactjes naar de voorkant wijzen.
+\end{letop}

@@ -1,0 +1,44 @@
+\section{Technische gegevens}
+\label{sec:technisch}
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\columnwidth}{@{}>{\bfseries\raggedright}p{25mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Computer      & Philips \pc{}, \sleuf{2}; met de aangepaste BASIC in \sleuf{1} \\
+I/O-poorten   & \texttt{0x40}--\texttt{0x4F} \\
+Kaart         & micro-SD of micro-SDHC, FAT32 op een MBR-partitie;
+                duw-duw-sleuf (J1) \\
+Flash         & 128\,KiB, SST39SF010 (U15) in PLCC-32-voet; firmware in de
+                eerste 16\,KiB \\
+Werkgeheugen  & 128\,KiB, CY62128 (U1): buffer voor programma's \\
+Kaartklok     & 16\,MHz-oscillator (X1), gedeeld door twee \\
+Voeding       & 5\,V uit \sleuf{2}; 3,3\,V voor de kaart (U16) \\
+\bestand{.PRG} & op \texttt{0xA000}--\texttt{0xDCFF}, hoogstens 15\,616 bytes;
+                32\,KiB geheugen nodig \\
+Firmware      & EZLAUNCH of LAUNCHER, versie \firmware; bij te werken vanaf de
+                kaart \\
+Behuizing     & 94 \texttimes{} 111 \texttimes{} 20\,mm, 3D-geprint \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{tip}[Oudere cartridges]
+Deze handleiding hoort bij cartridges op de poorten \texttt{0x40}--\texttt{0x4F}.
+Oudere exemplaren gebruiken \texttt{0x60}--\texttt{0x6F}; voor die
+cartridges wordt geen nieuwe firmware meer gemaakt. Een oudere behuizing met
+het opschrift \texttt{0x40} hoort bij de nieuwe poorten.
+\end{tip}
+
+\subsection{Meer informatie}
+{\footnotesize
+\begin{tabular}{@{}l@{\hspace{2mm}}l@{}}
+Cartridge   & \webadres{github.com/ifilot/p2000t-sdcard} \\
+Behuizing   & \href{https://github.com/ifilot/p2000t-cartridges-openscad}{\texttt{github.com/ifilot/p2000t-cartridges-}} \\
+            & \href{https://github.com/ifilot/p2000t-cartridges-openscad}{\texttt{\quad openscad}} \\
+PRG         & \href{https://github.com/ifilot/p2000t-sdcard-cartridge-programs}{\texttt{github.com/ifilot/p2000t-sdcard-}} \\
+            & \href{https://github.com/ifilot/p2000t-sdcard-cartridge-programs}{\texttt{\quad cartridge-programs}} \\
+Kaart       & \webadres{github.com/ifilot/p2000t-sdcard-image} \\
+Cassettes   & \webadres{github.com/p2000t/software} \\
+\pc         & \webadres{www.philips-p2000t.nl} \\
+\end{tabular}\par}

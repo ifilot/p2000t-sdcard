@@ -1,0 +1,88 @@
+\section{Firmware bijwerken}
+\label{sec:firmware}
+
+De \emph{firmware} is het programma in het flashgeheugen van de SD-kaart
+Cartridge dat de aangepaste BASIC bij het opstarten laadt. Er zijn twee
+soorten; er staat er altijd één op de cartridge:
+\begin{itemize}
+  \item \bestand{EZLAUNCH.BIN}: de bladerfirmware uit deze handleiding;
+  \item \bestand{LAUNCHER.BIN}: een opdrachtregel in het Engels, voor wie
+        liever commando's typt (\cref{sec:launcher}).
+\end{itemize}
+Bijwerken en wisselen gaan op dezelfde manier. De bestanden op de kaart
+blijven daarbij ongemoeid.
+
+De nieuwste firmware staat onder \emph{Assets} van de nieuwste versie op de
+downloadpagina:
+\begin{center}
+\begin{tcolorbox}[enhanced, colback=white, colframe=black, boxrule=1.2pt,
+  arc=0pt, width=0.96\columnwidth, left=2mm, right=2mm, top=1.5mm,
+  bottom=1.5mm, halign=center]
+{\kopletter\small DOWNLOAD}\\[1mm]
+{\small\ttfamily\bfseries
+\href{https://github.com/ifilot/p2000t-sdcard/releases/latest}{github.com/ifilot/}\\
+\href{https://github.com/ifilot/p2000t-sdcard/releases/latest}{p2000t-sdcard/releases}}
+\end{tcolorbox}
+\end{center}
+
+\begin{stappen}
+  \item Download de nieuwste \bestand{EZLAUNCH.BIN} (of
+        \bestand{LAUNCHER.BIN}) en zet het bestand op de kaart. De naam moet blijven zoals hij is.
+  \item Start de computer met de kaart in de cartridge. Kies het bestand in
+        EZLAUNCH en druk op \toets{ENTER}.
+  \item EZLAUNCH vraagt \scherm{Firmware vervangen? J = ja, rest nee}. Druk
+        op \toets{J}. Elke andere toets breekt af.
+  \item Wacht tot de computer vanzelf opnieuw opstart, met de nieuwe
+        firmware. Dat duurt een paar seconden.
+\end{stappen}
+
+\begin{letop}
+Zet de computer niet uit terwijl \scherm{Firmware vernieuwen...} op het scherm
+staat. Gebeurt dat toch, gebruik dan het flashprogramma
+(\cref{sec:flasher}).
+\end{letop}
+
+Het versienummer van EZLAUNCH staat rechtsboven in het scherm.
+
+\subsection{De opdrachtregel: LAUNCHER}
+\label{sec:launcher}
+Met \bestand{LAUNCHER.BIN} typt u opdrachten achter het teken \scherm{>} en
+sluit u af met \toets{ENTER}. Elke regel in een map heeft een nummer; dat
+nummer gebruikt u in de opdrachten.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\columnwidth}{@{}>{\ttfamily}p{21mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\normalfont\textbf{Opdracht} & \textbf{Wat het doet} \\
+\midrule
+ls        & toon de inhoud van de map \\
+lscas     & idem, met de gegevens uit de kop van elk \bestand{.CAS}-bestand \\
+cd \var{n}    & ga naar map \var{n} \\
+run \var{n}   & laad en start bestand \var{n} (\bestand{.CAS} of \bestand{.PRG}) \\
+load \var{n}  & laad cassette \var{n} en ga naar BASIC \\
+flash \var{n} & zet firmwarebestand \var{n} in de cartridge \\
+ledtest   & laat de lampjes READ en WRITE kort branden \\
+help      & toon de lijst met opdrachten \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Met \scherm{flash} en een \bestand{EZLAUNCH.BIN} gaat u terug naar EZLAUNCH.
+
+\subsection{Het flashprogramma}
+\label{sec:flasher}
+Start de computer in gewone BASIC in plaats van in EZLAUNCH, of is het
+bijwerken onderbroken, dan staat er geen bruikbare firmware op de cartridge.
+Zet hem er dan opnieuw op met de \textbf{SD-CARD Flasher} op uw cartridge voor
+\sleuf{1} (\cref{sec:slot1}):
+\begin{stappen}
+  \item Zet de firmware in de \textbf{hoofdmap} van de kaart onder de naam
+        \bestand{LAUNCHER.BIN}. Het flashprogramma zoekt alleen die naam:
+        hernoem \bestand{EZLAUNCH.BIN} dus naar \bestand{LAUNCHER.BIN}.
+  \item Zet de computer uit, zet de DIP-schakelaar op de \textbf{Flasher} en
+        zet de computer aan. Druk op een toets om te beginnen.
+  \item Het programma zoekt het bestand, wist de oude firmware en schrijft de
+        nieuwe. Als het klaar is, zet u de computer uit en de DIP-schakelaar
+        terug op de \textbf{Launcher}.
+\end{stappen}

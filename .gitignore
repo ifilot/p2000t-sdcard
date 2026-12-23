@@ -38,3 +38,6 @@ card.png
 
 # Ignore macOS Finder metadata files
 .DS_Store
+
+# Blender work files of the manual renders
+.render-work/

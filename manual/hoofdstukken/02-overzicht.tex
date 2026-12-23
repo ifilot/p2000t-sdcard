@@ -1,0 +1,122 @@
+\section{Overzicht}
+\label{sec:overzicht}
+
+\subsection{De cartridge}
+
+\begin{figure}[h]
+\centering
+\begin{tekening}{0.84\columnwidth}{renders/cartridge-3d}
+  \aanwijzing{leds}{1}{(0.30,1.03)}
+  \aanwijzing{sd}{2}{(1.05,0.64)}
+  \aanwijzing{edge}{3}{(0.08,0.10)}
+  \aanwijzing{front}{4}{(0.86,1.02)}
+\end{tekening}
+\caption{De gesloten cartridge.}
+\label{fig:cartridge}
+\end{figure}
+
+\begin{legenda}
+  \item[1] \textbf{Lampjes}: vier lampjes die laten zien wat de cartridge doet
+           (\cref{sec:lampjes}).
+  \item[2] \textbf{Kaartsleuf} voor de micro-SD-kaart, in de zijwand, met een
+           uitsparing voor uw duim (\cref{sec:insteken}).
+  \item[3] \textbf{Randconnector}. Deze kant gaat in \sleuf{2} van de computer.
+  \item[4] \textbf{Voorkant} met het opschrift SD-CARD CARTRIDGE. In de
+           computer wijst deze kant naar u toe.
+\end{legenda}
+
+\begin{figure}[h]
+\centering
+\begin{tekening}{28mm}{renders/cartridge-vooraanzicht}
+  \aanwijzing{leds}{1}{(-0.10,0.97)}
+  \aanwijzing{sd}{2}{(1.10,0.94)}
+  \aanwijzing{edge}{3}{(0.5,-0.07)}
+\end{tekening}\hspace{4mm}%
+\begin{tekening}{28mm}{renders/cartridge-achteraanzicht}
+  \aanwijzing{sd}{2}{(-0.10,0.94)}
+  \aanwijzing{arrow}{5}{(0.42,1.0)}
+  \aanwijzing{edge}{3}{(0.5,-0.07)}
+\end{tekening}\par\vspace{5mm}
+\begin{tekening}{0.84\columnwidth}{renders/cartridge-zijaanzicht}
+  \aanwijzing{sd}{2}{(0.70,1.45)}
+\end{tekening}
+\caption{Voorkant, achterkant en de zijwand met de kaartsleuf. De pijl op de
+achterkant~\protect\legendanummer{5} wijst naar de kaartsleuf.}
+\label{fig:aanzichten}
+\end{figure}
+
+\subsection{De lampjes}
+\label{sec:lampjes}
+De vier lampjes zitten linksboven op de voorkant. Ze branden alleen als de
+cartridge iets doet; als ze allemaal uit zijn, is de cartridge in rust.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\columnwidth}{@{}c@{\hspace{3mm}}>{\bfseries}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+& \textbf{Lampje} & \textbf{Brandt als} \\
+\midrule
+\raisebox{-1.2mm}{\ledblok[0.42]{1000}} & SEL, geel & de SD-kaart in gebruik is \\
+\raisebox{-1.2mm}{\ledblok[0.42]{0100}} & ACT, oranje & er gegevens tussen kaart en \pc{} gaan \\
+\raisebox{-1.2mm}{\ledblok[0.42]{0010}} & READ, groen & er uit het geheugen van de cartridge
+  wordt gelezen \\
+\raisebox{-1.2mm}{\ledblok[0.42]{0001}} & WRITE, rood & er naar het geheugen van de
+  cartridge wordt geschreven \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Tijdens het laden van een programma knipperen de lampjes snel. Dat is normaal.
+
+\subsection{De printplaat}
+
+De printplaat heeft twee kanten. Aan de \emph{lampjeszijde}, achter de
+voorkant, zitten alleen de vier lampjes (\cref{fig:ledzijde}). Alle andere
+onderdelen zitten aan de \emph{componentzijde} (\cref{fig:componentzijde}).
+U hoeft de cartridge voor normaal gebruik nooit te openen.
+
+\begin{figure}[tb]
+\centering
+\begin{tekening}{0.62\columnwidth}{renders/pcb-ledzijde}
+  \aanwijzing{D1}{1}{(-0.09,1.05)}
+  \aanwijzing{D2}{2}{(0.27,1.07)}
+  \aanwijzing{D3}{3}{(-0.11,0.82)}
+  \aanwijzing{D4}{4}{(0.30,0.80)}
+  \aanwijzing{J1}{5}{(1.11,0.89)}
+  \aanwijzing{J2}{6}{(0.47,-0.07)}
+\end{tekening}
+\caption{Lampjeszijde van de printplaat, zoals u hem ziet door de voorkant van
+de behuizing.}
+\label{fig:ledzijde}
+\begin{legenda}
+  \item[1] \textbf{D1}, SEL (geel).
+  \item[2] \textbf{D2}, ACT (oranje).
+  \item[3] \textbf{D3}, READ (groen).
+  \item[4] \textbf{D4}, WRITE (rood).
+  \item[5] \textbf{J1}, kaartsleuf (aan de andere kant gemonteerd, aan de rand
+           van de printplaat).
+  \item[6] \textbf{J2}, randconnector.
+\end{legenda}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\begin{tekening}{92mm}{renders/pcb-componentzijde}
+  \tekstlinks{0.97}{U21,U16}{\textbf{U16, U21} · AMS1117, 74LVC125\\3,3\,V voor de kaart en aanpassing van de signalen}
+  \tekstlinks{0.86}{J1}{\textbf{J1} · micro-SD-aansluiting\\indrukken om te vergrendelen en te ontgrendelen}
+  \tekstlinks{0.73}{U3}{\textbf{U3} · 74HC74\\register van de lampjes}
+  \tekstlinks{0.59}{U12,U13}{\textbf{U12, U13} · 74HC165, 74HC595\\schuifregisters: bytes van en naar de kaart}
+  \tekstlinks{0.40}{U17,U6}{\textbf{U6, U17} · 74HC138\\kiezen de I/O-poorten van de cartridge}
+  \tekstlinks{0.25}{U20}{\textbf{U20} · 74HC85\\herkent de poorten \texttt{0x40}--\texttt{0x4F}}
+  \tekstlinks{0.08}{J2}{\textbf{J2} · randconnector\\naar \sleuf{2}}
+  \tekstrechts{0.95}{X1}{\textbf{X1} · oscillator 16\,MHz\\klok voor de kaart}
+  \tekstrechts{0.82}{U5}{\textbf{U5} · 74HC163\\telt de acht klokpulsen per byte}
+  \tekstrechts{0.69}{U7}{\textbf{U7} · 74HC123\\voorkomt dat de klok dubbel start}
+  \tekstrechts{0.55}{U1}{\textbf{U1} · CY62128\\werkgeheugen, 128\,KiB: buffer voor programma's}
+  \tekstrechts{0.40}{U8,U11}{\textbf{U8, U11} · 74HC273\\adresregisters van ROM en RAM}
+  \tekstrechts{0.22}{U15}{\textbf{U15} · SST39SF010\\flashgeheugen, 128\,KiB, met de firmware; in PLCC-32-voet}
+\end{tekening}
+\caption{Componentzijde van de printplaat. Deze kant ligt in de achterste helft
+van de behuizing.}
+\label{fig:componentzijde}
+\end{figure*}
