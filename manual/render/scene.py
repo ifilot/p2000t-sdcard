@@ -530,4 +530,5 @@ def main():
             render_view(view, refs, outline, detail, CFG["out_dir"])
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -21,7 +21,7 @@ The PDF is written to `build/handleiding.pdf`. The `build/` folder is not tracke
 | `stijl/handleiding.sty` | House style: page layout, headings, warning boxes, pictograms, LED and DIP-switch drawings, callouts |
 | `img/renders/` | Blender line drawings (committed) and their callout anchors (`*-anchors.tex`, generated) |
 | `img/scherm-*.png` | Greyscale copies of the EZLAUNCH screenshots in `../img/` (generated) |
-| `render/` | Scripts that produce `img/renders/` and `img/scherm-*.png` |
+| `render/` | Scripts that produce `img/renders/`, `img/scherm-*.png` and the colour picture `../img/p2000t-sdcard-cartridge.jpg` |
 
 ## Regenerating the drawings
 
@@ -51,6 +51,14 @@ Each view writes two files:
 In the chapters, `\begin{tekening}{width}{renders/<view>}` loads the anchors file. The callout text is set in LaTeX, so a re-render does not move a label away from its part.
 
 Only the edge-connector fingers (J2) are kept of the copper. The PLCC socket with the SST39SF010 (U15) and the micro-SD socket (J1) have no KiCad model; they come from the case project (`pcb_extra_*.stl`).
+
+## The colour picture of the repository README
+
+```sh
+make foto
+```
+
+`render/photo.py` renders `../img/p2000t-sdcard-cartridge.jpg`, the picture at the top of the repository README. It shows an exploded view of the enclosure on the left and the component side of the populated board on the right. It uses the same exports of the case project as the line drawings, but `render/photo_scene.py` gives the parts physical materials and lights them like a product photo. The solder mask is a tinted, partly clear lacquer with a glossy top, so the copper tracks below it show as a lighter green. `photo.py` rasterises the mask openings of the KiCad export and the edge-connector pads into a copper map (`.render-work/manual/photo/copper-map.png`), which tells the copper shader whether a spot lies under the mask (copper), is a bare pad (tinned) or is a finger (gold). The lights are Blender's own `studio.exr` HDRI for soft fill, a key softbox, two strip lights at grazing angles and a strip light in the mirror direction of the board, which makes the gold and the leads read as metal. Colours are mapped with the Khronos PBR Neutral view transform, which keeps them saturated. The colours of the components come from `mesh/meshes.json`, those of the PLCC socket, flash chip and micro-SD socket from `site.echo`, and the colours of the shells and inlays from `cartridge.json`. The explode distances, camera directions and the exposure and mirror light of each view are set at the top of `render/photo.py`; the board finishes at the top of `render/photo_scene.py`; `--samples` sets the render quality (default 256).
 
 ## Replacing the screenshots
 

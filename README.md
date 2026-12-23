@@ -103,8 +103,9 @@ of the freshly copied programs.
 
 ## Images
 
-SLOT2 cartridge enclosure and populated PCB.
-![Image of cartridge and PCB](img/p2000t-sdcard-cartridge.jpg)
+Exploded view of the SLOT2 cartridge and the component side of the populated
+PCB (Blender renders, see [manual/README.md](manual/README.md)).
+![Exploded view of the cartridge and the populated PCB](img/p2000t-sdcard-cartridge.jpg)
 
 Screenshots of navigation and execution of .CAS files.
 ![Image of cartridge and PCB](img/p2000t-sdcard-interface.jpg)
