@@ -41,7 +41,7 @@ jobs:
   build-launcher:
     runs-on: ubuntu-latest
     container: 
-      image: z88dk/z88dk
+      image: z88dk/z88dk:v2.5  # pinned: the unpinned "latest" image broke the v1.4.0 build
 
     steps:
     - uses: actions/checkout@v3
@@ -117,7 +117,7 @@ jobs:
   build-ezlaunch:
     runs-on: ubuntu-latest
     container: 
-      image: z88dk/z88dk
+      image: z88dk/z88dk:v2.5  # pinned: the unpinned "latest" image broke the v1.4.0 build
 
     steps:
     - uses: actions/checkout@v3
@@ -192,7 +192,7 @@ jobs:
   build-flasher:
     runs-on: ubuntu-latest
     container: 
-      image: z88dk/z88dk
+      image: z88dk/z88dk:v2.5  # pinned: the unpinned "latest" image broke the v1.4.0 build
 
     steps:
     - uses: actions/checkout@v3
