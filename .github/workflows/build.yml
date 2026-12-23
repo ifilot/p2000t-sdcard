@@ -64,7 +64,7 @@ jobs:
     permissions: write-all
     steps:
     - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install -y cmake build-essential libtclap-dev libboost-all-dev git
+      run: sudo apt-get update && sudo apt-get install -y cmake build-essential pkg-config libtclap-dev libboost-dev git
     - name: Download repository
       run: git clone https://github.com/ifilot/crc16sign.git --depth 1
     - name: build crc16sign
@@ -141,7 +141,7 @@ jobs:
     permissions: write-all
     steps:
     - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install -y cmake build-essential libtclap-dev libboost-all-dev git
+      run: sudo apt-get update && sudo apt-get install -y cmake build-essential pkg-config libtclap-dev libboost-dev git
     - name: Download repository
       run: git clone https://github.com/ifilot/crc16sign.git --depth 1
     - name: build crc16sign
